@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="/base_style.css">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Dashboard - KEEDA</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<link rel="stylesheet" href="/static/base_style.css">
+</head>
+<body>
+
+<div class="stars-bg" id="stars"></div>
+<button class="toggle-btn" onclick="document.getElementById('sidebar').classList.toggle('show')"><i class="fas fa-bars"></i></button>
+
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <h1>KEEDA</h1>
+        <p>CONTROL PANEL</p>
+        <button class="collapse-btn" onclick="document.getElementById('sidebar').classList.remove('show')"><i class="fas fa-chevron-left"></i></button>
+    </div>
+    <div class="sidebar-menu">
+        <a href="/dashboard" class="menu-item active"><i class="fas fa-th-large"></i> Dashboard</a>
+        <a href="/create_bot" class="menu-item"><i class="fas fa-pen"></i> Create Bot</a>
+    </div>
+    <div class="sidebar-footer">
+        <div class="user-card">
+            <div class="user-avatar"><i class="fas fa-user"></i></div>
+            <div class="user-info">
+                <h4>{{ user.username if user else 'Admin' }}</h4>
+                <div class="status">Online</div>
+            </div>
+        </div>
+        <a href="/logout" class="sign-out-btn"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+    </div>
+</div>
+
+<div class="container">
+    <div class="top-bar">
+        <div class="brand"><i class="fas fa-th-large"></i> Dashboard</div>
+        <a href="/create_bot" class="btn btn-primary"><i class="fas fa-plus"></i> Create Bot</a>
+    </div>
+
+    {% if bots %}
+        {% for bot in bots %}
+        <div class="card">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:20px; padding-bottom:16px; border-bottom:1px solid var(--border-color);">
+                <div class="brand" style="font-size:18px;"><i class="fas fa-robot"></i> {{ bot.display_name }}</div>
+                <span class="status-badge {{ bot.status }}">
+                    <i class="fas fa-circle" style="font-size:7px;"></i>
+                    {{ 'RUNNING' if bot.status == 'running' else 'STOPPED' }}
+                </span>
+            </div>
+            <div class="stats-grid" style="margin-bottom:20px;">
+                <div class="stat-card" style="padding:16px;"><i class="fas fa-id-badge" style="font-size:24px;"></i><h2 style="font-size:22px;">{{ bot.uid }}</h2><p>UID</p></div>
+                <div class="stat-card" style="padding:16px;"><i class="fas fa-globe" style="font-size:24px;"></i><h2 style="font-size:22px;">{{ bot.region }}</h2><p>Region</p></div>
+                <div class="stat-card" style="padding:16px;"><i class="fas fa-calendar" style="font-size:24px;"></i><h2 style="font-size:22px;">{{ bot.created_at[:10] }}</h2><p>Created</p></div>
+            </div>
+            <div style="display:flex; gap:10px; flex-wrap:wrap;">
+                {% if bot.status == 'running' %}
+                <button class="btn btn-stop" onclick="controlBot({{ bot.id }}, 'stop')"><i class="fas fa-stop"></i> Stop</button>
+                {% else %}
+                <button class="btn btn-start" onclick="controlBot({{ bot.id }}, 'start')"><i class="fas fa-play"></i> Start</button>
+                {% endif %}
+                <a href="/bot/{{ bot.id }}" class="btn btn-primary"><i class="fas fa-sliders-h"></i> Control Panel</a>
+                <button class="btn btn-delete" onclick="deleteBot({{ bot.id }})"><i class="fas fa-trash"></i> Delete</button>
+            </div>
+        </div>
+        {% endfor %}
+    {% else %}
+        <div class="card">
+            <div class="empty-state">
+                <i class="fas fa-robot"></i>
+                <h2 style="color:var(--text-primary); font-family:'Orbitron', sans-serif; margin-bottom:12px;">No Bots Yet</h2>
+                <p style="color:var(--text-secondary); margin-bottom:30px;">Create your first bot to get started.</p>
+                <a href="/create_bot" class="btn btn-primary"><i class="fas fa-plus"></i> Create First Bot</a>
+            </div>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+    const stars = document.getElementById('stars');
+    for (let i = 0; i < 100; i++) {
+        const s = document.createElement('span');
+        s.style.left = Math.random() * 100 + '%';
+        s.style.top = Math.random() * 100 + '%';
+        s.style.width = s.style.height = (Math.random() * 2 + 1) + 'px';
+        s.style.animationDelay = Math.random() * 4 + 's';
+        stars.appendChild(s);
+    }
+    function controlBot(id, action) {
+        fetch('/bot_action', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({bot_id: id, action: action}) })
+        .then(r => r.json()).then(d => { if (d.success) location.reload(); else alert(d.error); });
+    }
+    function deleteBot(id) {
+        if (confirm('Delete this bot?')) fetch('/delete_bot/' + id, { method: 'POST' }).then(r => r.json()).then(d => { if (d.success) location.reload(); });
+    }
+</script>
+</body>
+</html>

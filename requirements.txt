@@ -1,0 +1,8 @@
+flask
+requests
+pycryptodome
+psutil
+PyJWT
+urllib3
+aiohttp
+httpx

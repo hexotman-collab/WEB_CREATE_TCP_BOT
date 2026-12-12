@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Panel - KEEDA</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<!-- ✅ تأكد أن هذا هو الرابط الصحيح لملف الـ CSS -->
+<link rel="stylesheet" href="/base_style.css">
+<style>
+    /* =========================================
+       تنسيقات خاصة فقط بهذه الصفحة (Admin)
+       ========================================= */
+    .admin-section-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        gap: 12px;
+        flex-wrap: wrap;
+    }
+    .admin-section-header h2 {
+        font-family: 'Orbitron', sans-serif;
+        font-size: 20px;
+        color: var(--accent-cyan);
+        letter-spacing: 2px;
+    }
+    .admin-maintenance-box {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        padding: 20px;
+        background: var(--bg-input);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        margin-bottom: 18px;
+    }
+    .admin-maintenance-status {
+        font-weight: 800;
+        font-size: 14px;
+    }
+    .admin-maintenance-status.active {
+        color: var(--accent-green);
+        text-shadow: 0 0 15px var(--accent-green);
+    }
+    .admin-maintenance-status.inactive {
+        color: var(--accent-red);
+        text-shadow: 0 0 15px var(--accent-red);
+    }
+
+    /* =========================================
+       تصميم النافذة المنبثقة (Modal) لعرض بوتات المستخدم
+       ========================================= */
+    .admin-bots-modal .modal-content {
+        max-width: 700px;
+        max-height: 85vh;
+        overflow-y: auto;
+    }
+    .admin-modal-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 20px;
+        padding-bottom: 15px;
+        border-bottom: 1px solid var(--border-color);
+    }
+    .admin-modal-header h3 {
+        color: var(--accent-cyan);
+        font-family: 'Orbitron', sans-serif;
+        font-size: 18px;
+    }
+    .admin-modal-count {
+        background: rgba(0, 240, 255, 0.1);
+        border: 1px solid var(--border-color);
+        padding: 6px 14px;
+        border-radius: 20px;
+        font-size: 12px;
+        color: var(--accent-cyan);
+        font-weight: 700;
+    }
+    
+    /* ✅ كلاسات فريدة تماماً (لا تتعارض مع bot-card) */
+    .admin-user-bot {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 16px;
+        background: rgba(0, 240, 255, 0.04);
+        border: 1px solid var(--border-color);
+        border-radius: var(--radius-sm);
+        margin-bottom: 12px;
+        transition: all 0.3s ease;
+        gap: 12px;
+    }
+    .admin-user-bot:hover {
+        background: rgba(0, 240, 255, 0.08);
+        border-color: var(--accent-cyan);
+        transform: translateX(-4px);
+    }
+    .admin-bot-info-box {
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+        flex: 1;
+        min-width: 0;
+    }
+    .admin-bot-info-box h4 {
+        color: var(--text-primary);
+        font-family: 'Orbitron', sans-serif;
+        font-size: 14px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        word-break: break-all;
+    }
+    .admin-bot-info-box span {
+        color: var(--text-secondary);
+        font-size: 12px;
+        font-family: 'Fira Code', monospace;
+    }
+    .admin-bot-btn-group {
+        display: flex;
+        gap: 8px;
+        align-items: center;
+        flex-shrink: 0;
+    }
+    
+    .admin-empty-state {
+        text-align: center;
+        padding: 40px 20px;
+    }
+    .admin-empty-state i {
+        font-size: 50px;
+        color: var(--text-muted);
+        opacity: 0.4;
+        margin-bottom: 15px;
+        display: block;
+    }
+    .admin-empty-state p {
+        color: var(--text-secondary);
+        font-size: 13px;
+    }
+    
+    @media (max-width: 768px) {
+        .admin-user-bot {
+            flex-direction: column;
+            align-items: flex-start;
+        }
+        .admin-bot-btn-group {
+            width: 100%;
+            justify-content: flex-end;
+            margin-top: 10px;
+        }
+    }
+</style>
+</head>
+<body>
+
+<div class="stars-bg" id="stars"></div>
+<button class="toggle-btn" onclick="document.getElementById('sidebar').classList.toggle('show')"><i class="fas fa-bars"></i></button>
+
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <h1>KEEDA</h1>
+        <p>ADMIN PANEL</p>
+        <button class="collapse-btn" onclick="document.getElementById('sidebar').classList.remove('show')"><i class="fas fa-chevron-left"></i></button>
+    </div>
+    <div class="sidebar-menu">
+        <a href="/admin" class="menu-item active"><i class="fas fa-shield-alt"></i> Admin Dashboard</a>
+        <a href="#" onclick="showAddUserModal(); return false;" class="menu-item"><i class="fas fa-user-plus"></i> Add User</a>
+    </div>
+    <div class="sidebar-footer">
+        <div class="user-card">
+            <div class="user-avatar"><i class="fas fa-user-shield"></i></div>
+            <div class="user-info"><h4>Admin</h4><div class="status">Online</div></div>
+        </div>
+        <a href="/logout" class="sign-out-btn"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+    </div>
+</div>
+
+<div class="container">
+    <div class="top-bar">
+        <div class="brand"><i class="fas fa-shield-alt"></i> Admin Panel</div>
+        <div class="status-badge running"><i class="fas fa-circle" style="font-size:7px;"></i> ADMIN</div>
+    </div>
+
+    <!-- إحصائيات سريعة -->
+    <div class="stats-grid">
+        <div class="stat-card"><i class="fas fa-users"></i><h2>{{ users|length }}</h2><p>Users</p></div>
+        <div class="stat-card"><i class="fas fa-robot"></i><h2>{{ bots|length }}</h2><p>Total Bots</p></div>
+        <div class="stat-card"><i class="fas fa-play-circle" style="color:var(--accent-green);"></i><h2>{{ bots|selectattr('status', 'equalto', 'running')|list|length }}</h2><p>Running</p></div>
+    </div>
+
+    <!-- وضع الصيانة -->
+    <div class="card">
+        <h3><i class="fas fa-tools"></i> Maintenance Mode</h3>
+        <p style="color: var(--text-secondary); font-size: 13px; margin-bottom: 20px;">عند التفعيل، لن يتمكن المستخدمون العاديون من الوصول.</p>
+        <div class="admin-maintenance-box">
+            <label class="toggle-switch" style="margin: 0;">
+                <input type="checkbox" id="maintenanceToggle" onchange="toggleMaintenance()">
+                <span class="slider"></span>
+            </label>
+            <span class="admin-maintenance-status inactive" id="maintenanceStatusText">Loading...</span>
+        </div>
+        <div class="form-group">
+            <label>Maintenance Message</label>
+            <input type="text" id="maintenanceMessage" placeholder="الموقع في صيانة" maxlength="200">
+        </div>
+        <div class="form-group">
+            <label>End Time (Optional)</label>
+            <input type="datetime-local" id="maintenanceUntil">
+        </div>
+        <button class="btn btn-restart" onclick="saveMaintenance(false)"><i class="fas fa-save"></i> Save</button>
+        <span id="maintenanceSaveStatus" style="margin-right:10px;font-size:13px;font-weight:700;"></span>
+    </div>
+
+    <!-- إدارة المستخدمين -->
+    <div class="admin-section-header">
+        <h2><i class="fas fa-users-cog"></i> User Management</h2>
+        <button class="btn btn-start" onclick="showAddUserModal()"><i class="fas fa-plus"></i> New User</button>
+    </div>
+
+    <table>
+        <thead>
+            <tr><th>User</th><th>Bots</th><th>Expiry</th><th>Actions</th></tr>
+        </thead>
+        <tbody>
+            {% for user in users if not user.is_admin %}
+            <tr>
+                <td><i class="fas fa-user" style="color:var(--accent-cyan);"></i> {{ user.username }}</td>
+                <td>{{ bots|selectattr('user_id', 'equalto', user.id)|list|length }} / {{ user.max_bots }}</td>
+                <td><span class="badge-{{ 'warning' if user.expiry_date[:10] < now.strftime('%Y-%m-%d') else 'success' }}">{{ user.expiry_date[:10] }}</span></td>
+                <td>
+                    <!-- زر عرض البوتات يفتح Modal -->
+                    <button class="btn btn-logs" onclick="showUserBots({{ user.id }}, '{{ user.username }}')" style="padding:7px 12px;" title="عرض البوتات"><i class="fas fa-robot"></i></button>
+                    <button class="btn btn-restart" onclick="editUser({{ user.id }})" style="padding:7px 12px;" title="تعديل"><i class="fas fa-edit"></i></button>
+                    <button class="btn btn-stop" onclick="deleteUser({{ user.id }})" style="padding:7px 12px;" title="حذف"><i class="fas fa-trash"></i></button>
+                </td>
+            </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+</div>
+
+<!-- Modal: إضافة مستخدم -->
+<div class="modal" id="addUserModal">
+    <div class="modal-content">
+        <h3 style="color:var(--accent-cyan); font-family:'Orbitron', sans-serif; margin-bottom:24px;"><i class="fas fa-user-plus"></i> Add User</h3>
+        <div class="form-group"><label>Username</label><input type="text" id="new_username" placeholder="username"></div>
+        <div class="form-group"><label>Password</label><input type="password" id="new_password" placeholder="password"></div>
+        <div class="form-grid">
+            <div class="form-group"><label>Days</label><input type="number" id="new_days" value="30"></div>
+            <div class="form-group"><label>Max Bots</label><input type="number" id="new_max_bots" value="5"></div>
+        </div>
+        <div class="modal-buttons">
+            <button onclick="createUser()" class="btn btn-start"><i class="fas fa-check"></i> Create</button>
+            <button onclick="closeModal('addUserModal')" class="btn btn-stop"><i class="fas fa-times"></i> Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: تعديل مستخدم -->
+<div class="modal" id="editUserModal">
+    <div class="modal-content">
+        <h3 style="color:var(--accent-cyan); font-family:'Orbitron', sans-serif; margin-bottom:24px;"><i class="fas fa-edit"></i> Edit User</h3>
+        <input type="hidden" id="edit_user_id">
+        <div class="form-group"><label>Username</label><input type="text" id="edit_username"></div>
+        <div class="form-group"><label>New Password (Optional)</label><input type="password" id="edit_password"></div>
+        <div class="form-grid">
+            <div class="form-group"><label>Add Days</label><input type="number" id="edit_days" value="30"></div>
+            <div class="form-group"><label>Max Bots</label><input type="number" id="edit_max_bots"></div>
+        </div>
+        <div class="modal-buttons">
+            <button onclick="saveUserEdit()" class="btn btn-start"><i class="fas fa-save"></i> Save</button>
+            <button onclick="closeModal('editUserModal')" class="btn btn-stop"><i class="fas fa-times"></i> Cancel</button>
+        </div>
+    </div>
+</div>
+
+<!-- Modal: عرض بوتات المستخدم -->
+<div class="modal admin-bots-modal" id="userBotsModal">
+    <div class="modal-content">
+        <div class="admin-modal-header">
+            <h3><i class="fas fa-robot"></i> بوتات: <span id="botsUsername">—</span></h3>
+            <span class="admin-modal-count" id="botsCount">...</span>
+        </div>
+        <div id="userBotsList">
+            <div style="text-align: center; padding: 30px; color: var(--text-muted);">
+                <i class="fas fa-spinner fa-spin" style="font-size: 30px;"></i>
+                <p style="margin-top: 12px;">جاري التحميل...</p>
+            </div>
+        </div>
+        <div class="modal-buttons">
+            <button onclick="closeModal('userBotsModal')" class="btn btn-stop" style="flex: 1;">
+                <i class="fas fa-times"></i> إغلاق
+            </button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // ═══ خلفية النجوم ═══
+    (function() {
+        const stars = document.getElementById('stars');
+        if (!stars) return;
+        for (let i = 0; i < 100; i++) {
+            const s = document.createElement('span');
+            s.style.left = Math.random() * 100 + '%';
+            s.style.top = Math.random() * 100 + '%';
+            s.style.width = s.style.height = (Math.random() * 2 + 1) + 'px';
+            s.style.animationDelay = Math.random() * 4 + 's';
+            stars.appendChild(s);
+        }
+    })();
+
+    // ═══ Modals ═══
+    function showAddUserModal() { document.getElementById('addUserModal').classList.add('active'); }
+    function closeModal(id) { document.getElementById(id).classList.remove('active'); }
+
+    // ═══ Maintenance ═══
+    function loadMaintenanceStatus() {
+        fetch('/admin/maintenance/status')
+            .then(r => r.json())
+            .then(d => {
+                if (!d.success) return;
+                const s = d.settings;
+                document.getElementById('maintenanceToggle').checked = s.maintenance;
+                const status = document.getElementById('maintenanceStatusText');
+                status.textContent = s.maintenance ? '✓ Maintenance ON' : '✗ Maintenance OFF';
+                status.className = 'admin-maintenance-status ' + (s.maintenance ? 'active' : 'inactive');
+                document.getElementById('maintenanceMessage').value = s.maintenance_message || '';
+                if (s.maintenance_until) {
+                    const dt = new Date(s.maintenance_until.replace(' ', 'T'));
+                    document.getElementById('maintenanceUntil').value = dt.toISOString().slice(0, 16);
+                }
+            })
+            .catch(e => console.error('maintenance load error:', e));
+    }
+
+    function toggleMaintenance() {
+        const checked = document.getElementById('maintenanceToggle').checked;
+        const status = document.getElementById('maintenanceStatusText');
+        status.textContent = checked ? '✓ Maintenance ON' : '✗ Maintenance OFF';
+        status.className = 'admin-maintenance-status ' + (checked ? 'active' : 'inactive');
+        saveMaintenance(true);
+    }
+
+    function saveMaintenance(auto) {
+        const status = document.getElementById('maintenanceSaveStatus');
+        const until = document.getElementById('maintenanceUntil').value;
+        const data = {
+            maintenance: document.getElementById('maintenanceToggle').checked,
+            maintenance_message: document.getElementById('maintenanceMessage').value || 'الموقع في صيانة',
+            maintenance_until: until ? until.replace('T', ' ') + ':00' : ''
+        };
+        status.textContent = '⏳...'; status.style.color = 'var(--accent-orange)';
+        fetch('/admin/maintenance', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(data)
+        })
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) {
+                status.textContent = auto ? '✓ Auto-saved' : '✓ Saved';
+                status.style.color = 'var(--accent-green)';
+                setTimeout(() => { status.textContent = ''; }, 2000);
+            } else {
+                status.textContent = '✗ ' + (d.error || 'Failed');
+                status.style.color = 'var(--accent-red)';
+            }
+        })
+        .catch(e => {
+            status.textContent = '✗ ' + e.message;
+            status.style.color = 'var(--accent-red)';
+        });
+    }
+
+    // ═══ CRUD للمستخدمين ═══
+    function createUser() {
+        const data = {
+            username: document.getElementById('new_username').value.trim(),
+            password: document.getElementById('new_password').value.trim(),
+            days: parseInt(document.getElementById('new_days').value) || 30,
+            max_bots: parseInt(document.getElementById('new_max_bots').value) || 5
+        };
+        if (!data.username || !data.password) {
+            alert('❌ Username and Password required');
+            return;
+        }
+        fetch('/create_user', {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        })
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) location.reload();
+            else alert('❌ ' + d.error);
+        })
+        .catch(e => alert('Error: ' + e.message));
+    }
+
+    function deleteUser(id) {
+        if (!confirm('Delete this user?')) return;
+        fetch('/delete_user/' + id, { method: 'POST' })
+            .then(r => r.json())
+            .then(d => {
+                if (d.success) location.reload();
+                else alert('❌ ' + d.error);
+            })
+            .catch(e => alert('Error: ' + e.message));
+    }
+
+    function editUser(id) {
+        fetch('/get_user/' + id)
+            .then(r => r.json())
+            .then(user => {
+                if (!user || user.success === false) {
+                    alert('❌ User not found');
+                    return;
+                }
+                document.getElementById('edit_user_id').value = user.id;
+                document.getElementById('edit_username').value = user.username;
+                document.getElementById('edit_max_bots').value = user.max_bots;
+                document.getElementById('editUserModal').classList.add('active');
+            })
+            .catch(e => alert('Error: ' + e.message));
+    }
+
+    function saveUserEdit() {
+        const id = document.getElementById('edit_user_id').value;
+        const data = {
+            username: document.getElementById('edit_username').value.trim(),
+            max_bots: document.getElementById('edit_max_bots').value,
+            days: document.getElementById('edit_days').value
+        };
+        const pwd = document.getElementById('edit_password').value;
+        if (pwd) data.password = pwd;
+        fetch('/edit_user/' + id, {
+            method: 'POST',
+            headers: {'Content-Type': 'application/json'},
+            body: JSON.stringify(data)
+        })
+        .then(r => r.json())
+        .then(d => {
+            if (d.success) location.reload();
+            else alert('❌ ' + d.error);
+        })
+        .catch(e => alert('Error: ' + e.message));
+    }
+
+    // ═══ Modal: عرض بوتات المستخدم ═══
+    async function showUserBots(userId, username) {
+        document.getElementById('botsUsername').textContent = username;
+        document.getElementById('botsCount').textContent = '...';
+        document.getElementById('userBotsList').innerHTML = `
+            <div style="text-align: center; padding: 30px; color: var(--text-muted);">
+                <i class="fas fa-spinner fa-spin" style="font-size: 30px;"></i>
+                <p style="margin-top: 12px;">جاري التحميل...</p>
+            </div>
+        `;
+        document.getElementById('userBotsModal').classList.add('active');
+
+        try {
+            const res = await fetch('/admin/user/' + userId + '/bots');
+            const data = await res.json();
+
+            if (!data.success) {
+                document.getElementById('userBotsList').innerHTML = `
+                    <div class="admin-empty-state">
+                        <i class="fas fa-exclamation-triangle" style="color: var(--accent-red);"></i>
+                        <p>${data.error || 'فشل تحميل البوتات'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            const bots = data.bots || [];
+            document.getElementById('botsCount').textContent = bots.length + ' بوت';
+
+            if (bots.length === 0) {
+                document.getElementById('userBotsList').innerHTML = `
+                    <div class="admin-empty-state">
+                        <i class="fas fa-robot"></i>
+                        <h4 style="color: var(--text-primary); margin-bottom: 8px;">لا يوجد بوتات</h4>
+                        <p>هذا المستخدم لم ينشئ أي بوت بعد.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            let html = '';
+            bots.forEach(bot => {
+                const statusClass = bot.status === 'running' ? 'running' : 'stopped';
+                const statusText = bot.status === 'running' ? 'يعمل' : 'متوقف';
+                html += `
+                    <div class="admin-user-bot">
+                        <div class="admin-bot-info-box">
+                            <h4>
+                                <span class="status-dot ${statusClass}"></span>
+                                ${bot.display_name || bot.name || 'بدون اسم'}
+                            </h4>
+                            <span>🆔 ${bot.uid}</span>
+                            <span>🌍 ${bot.region || 'ME'} • ${statusText}</span>
+                        </div>
+                        <div class="admin-bot-btn-group">
+                            <a href="/bot/${bot.id}" class="btn btn-primary" style="padding: 7px 12px;" title="فتح">
+                                <i class="fas fa-sliders-h"></i>
+                            </a>
+                            ${bot.status === 'running' 
+                                ? `<button class="btn btn-stop" onclick="controlUserBot(${bot.id}, 'stop', ${userId}, '${username}')" style="padding: 7px 12px;"><i class="fas fa-stop"></i></button>`
+                                : `<button class="btn btn-start" onclick="controlUserBot(${bot.id}, 'start', ${userId}, '${username}')" style="padding: 7px 12px;"><i class="fas fa-play"></i></button>`
+                            }
+                            <button class="btn btn-delete" onclick="deleteUserBot(${bot.id}, ${userId}, '${username}')" style="padding: 7px 12px;"><i class="fas fa-trash"></i></button>
+                        </div>
+                    </div>
+                `;
+            });
+            document.getElementById('userBotsList').innerHTML = html;
+
+        } catch (e) {
+            document.getElementById('userBotsList').innerHTML = `
+                <div class="admin-empty-state">
+                    <i class="fas fa-exclamation-triangle" style="color: var(--accent-red);"></i>
+                    <p>خطأ: ${e.message}</p>
+                </div>
+            `;
+        }
+    }
+
+    async function controlUserBot(botId, action, userId, username) {
+        try {
+            const res = await fetch('/bot_action', {
+                method: 'POST',
+                headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ bot_id: botId, action: action })
+            });
+            const data = await res.json();
+            if (data.success) {
+                showUserBots(userId, username);
+            } else {
+                alert('❌ ' + data.error);
+            }
+        } catch (e) {
+            alert('Error: ' + e.message);
+        }
+    }
+
+    async function deleteUserBot(botId, userId, username) {
+        if (!confirm('حذف هذا البوت؟')) return;
+        try {
+            const res = await fetch('/delete_bot/' + botId, { method: 'POST' });
+            const data = await res.json();
+            if (data.success) {
+                showUserBots(userId, username);
+            } else {
+                alert('❌ ' + data.error);
+            }
+        } catch (e) {
+            alert('Error: ' + e.message);
+        }
+    }
+
+    // ═══ تشغيل عند تحميل الصفحة ═══
+    document.addEventListener('DOMContentLoaded', loadMaintenanceStatus);
+</script>
+</body>
+</html>

@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<link rel="stylesheet" href="/base_style.css">
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Create Bot - KEEDA</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<link rel="stylesheet" href="/static/base_style.css">
+<style>
+    .create-card { max-width: 680px; margin: 0 auto; }
+    .btn-group { display: flex; gap: 12px; margin-top: 25px; }
+    .btn-group .btn { flex: 1; justify-content: center; padding: 15px; font-size: 14px; }
+    .form-hint { color: var(--text-muted); font-size: 11px; margin-top: 6px; }
+</style>
+</head>
+<body>
+
+<div class="stars-bg" id="stars"></div>
+
+<button class="toggle-btn" onclick="document.getElementById('sidebar').classList.toggle('show')"><i class="fas fa-bars"></i></button>
+
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <h1>KEEDA</h1>
+        <p>CONTROL PANEL</p>
+        <button class="collapse-btn" onclick="document.getElementById('sidebar').classList.remove('show')"><i class="fas fa-chevron-left"></i></button>
+    </div>
+    <div class="sidebar-menu">
+        <a href="/dashboard" class="menu-item"><i class="fas fa-th-large"></i> Dashboard</a>
+        <a href="/create_bot" class="menu-item active"><i class="fas fa-pen"></i> Create Bot</a>
+        <a href="/bot/1" class="menu-item"><i class="fas fa-pencil-alt"></i> Edit Bots</a>
+        <a href="/statistics" class="menu-item"><i class="fas fa-cog"></i> Manage</a>
+    </div>
+    <div class="sidebar-footer">
+        <div class="user-card">
+            <div class="user-avatar"><i class="fas fa-user"></i></div>
+            <div class="user-info"><h4>{{ user.username if user else 'Admin User' }}</h4><div class="status">Online</div></div>
+            <i class="fas fa-cog user-settings-icon"></i>
+        </div>
+        <a href="/logout" class="sign-out-btn"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+    </div>
+</div>
+
+<div class="container">
+    <div class="top-bar">
+        <div class="brand"><i class="fas fa-plus-circle"></i> Create New Bot</div>
+        <a href="/dashboard" class="btn btn-restart"><i class="fas fa-arrow-right"></i> Back</a>
+    </div>
+
+    <div class="card create-card">
+        <h3><i class="fas fa-robot"></i> Bot Configuration</h3>
+        
+        <div class="form-group">
+            <label>Bot Name * <span class="form-hint">(max 12 characters)</span></label>
+            <input type="text" id="botName" placeholder="Example: MyBot" maxlength="12">
+        </div>
+        
+        <div class="form-group">
+            <label>Welcome Message (الرسالة الترحيبية)</label>
+            <textarea id="botBio" rows="6" placeholder="[C][B][00FFFF]ــــــــــــــــــــــــــــــــــــــــــــ
+[9370DB] -- SERVER OTMAN UP
+[C][B][00FFFF]ــــــــــــــــــــــــــــــــــــــــــــ
+[00FF00] -- لمعرفة اوامر البوت ارسل ---> @help"></textarea>
+            <div class="form-hint">تظهر هذه الرسالة عند إرسال أي رسالة للبوت</div>
+        </div>
+
+        <div class="btn-group">
+            <button class="btn btn-start" onclick="createBot()" id="createBtn"><i class="fas fa-check"></i> Create</button>
+            <a href="/dashboard" class="btn btn-stop" style="justify-content:center;"><i class="fas fa-times"></i> Cancel</a>
+        </div>
+        <div id="statusMsg" style="margin-top: 20px; font-size: 14px; font-weight: 700; text-align: center;"></div>
+    </div>
+</div>
+
+<script>
+    const stars = document.getElementById('stars');
+    for (let i = 0; i < 80; i++) {
+        const s = document.createElement('span');
+        s.style.left = Math.random() * 100 + '%';
+        s.style.top = Math.random() * 100 + '%';
+        s.style.width = s.style.height = (Math.random() * 2 + 1) + 'px';
+        s.style.animationDelay = Math.random() * 4 + 's';
+        stars.appendChild(s);
+    }
+
+    async function createBot() {
+        const btn = document.getElementById('createBtn');
+        btn.disabled = true; btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Creating...';
+        const status = document.getElementById('statusMsg'); status.textContent = '';
+        try {
+            const res = await fetch('/create_bot', {
+                method: 'POST', headers: {'Content-Type': 'application/json'},
+                body: JSON.stringify({ bot_name: document.getElementById('botName').value, bio: document.getElementById('botBio').value })
+            });
+            const data = await res.json();
+            if (data.success) {
+                status.style.color = 'var(--accent-green)'; status.textContent = data.message;
+                setTimeout(() => window.location.href = '/dashboard', 1500);
+            } else {
+                status.style.color = 'var(--accent-red)'; status.textContent = data.error;
+                btn.disabled = false; btn.innerHTML = '<i class="fas fa-check"></i> Create';
+            }
+        } catch(e) {
+            status.style.color = 'var(--accent-red)'; status.textContent = 'Error: ' + e.message;
+            btn.disabled = false; btn.innerHTML = '<i class="fas fa-check"></i> Create';
+        }
+    }
+</script>
+</body>
+</html>

@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<link rel="stylesheet" href="/base_style.css">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>تفاصيل البوت - KEEDA</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+<link rel="stylesheet" href="/static/base_style.css">
+<style>
+    .action-buttons { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 18px; }
+    .btn-emote { background: linear-gradient(135deg, #ff9500, #ff2e88); color: #000; border: none; padding: 14px 28px; border-radius: 12px; font-weight: 900; cursor: pointer; font-family: 'Cairo', sans-serif; display: inline-flex; align-items: center; gap: 8px; transition: 0.3s; box-shadow: 0 6px 25px rgba(255, 149, 0, 0.4); }
+    .btn-emote:hover { filter: brightness(1.1); transform: translateY(-4px); box-shadow: 0 10px 40px rgba(255, 149, 0, 0.6); }
+    .btn-emote:disabled { opacity: 0.6; cursor: not-allowed; }
+    .player-item { display: flex; justify-content: space-between; align-items: center; padding: 12px; border-bottom: 1px solid var(--border-color); font-size: 13px; transition: 0.3s; }
+    .player-item:hover { background: rgba(0, 240, 255, 0.05); border-radius: 8px; }
+    .player-item:last-child { border-bottom: none; }
+    .player-info { display: flex; flex-direction: column; gap: 4px; }
+</style>
+</head>
+<body>
+
+<div class="stars-bg" id="stars"></div>
+
+<button class="toggle-btn" onclick="document.getElementById('sidebar').classList.toggle('show')"><i class="fas fa-bars"></i></button>
+
+<div class="sidebar" id="sidebar">
+    <div class="sidebar-brand">
+        <h1>KEEDA</h1>
+        <p>CONTROL PANEL</p>
+        <button class="collapse-btn" onclick="document.getElementById('sidebar').classList.remove('show')"><i class="fas fa-chevron-left"></i></button>
+    </div>
+    <div class="sidebar-menu">
+        <a href="/dashboard" class="menu-item"><i class="fas fa-th-large"></i> Dashboard</a>
+        <a href="/create_bot" class="menu-item"><i class="fas fa-pen"></i> Create Bot</a>
+        <a href="/bot/{{ bot.id }}" class="menu-item active"><i class="fas fa-pencil-alt"></i> Edit Bot</a>
+        <a href="/statistics" class="menu-item"><i class="fas fa-cog"></i> Manage</a>
+    </div>
+    <div class="sidebar-footer">
+        <div class="user-card">
+            <div class="user-avatar"><i class="fas fa-user"></i></div>
+            <div class="user-info"><h4>Admin User</h4><div class="status">Online</div></div>
+            <i class="fas fa-cog user-settings-icon"></i>
+        </div>
+        <a href="/logout" class="sign-out-btn"><i class="fas fa-sign-out-alt"></i> Sign Out</a>
+    </div>
+</div>
+
+<div class="container">
+    <div class="top-bar">
+        <div class="brand">
+            <i class="fas fa-robot"></i> {{ bot.display_name }}
+            <span class="status-badge {{ bot.status }}">
+                <i class="fas fa-circle" style="font-size: 7px;"></i>
+                {% if bot.status == 'running' %}يعمل{% else %}متوقف{% endif %}
+            </span>
+        </div>
+        <a href="/dashboard" class="btn btn-restart"><i class="fas fa-arrow-right"></i> عودة</a>
+    </div>
+
+    <div class="card">
+        <h3><i class="fas fa-info-circle"></i> معلومات البوت</h3>
+        <div class="info-grid">
+            <div class="info-item"><label>الاسم</label><span>{{ bot.display_name }}</span></div>
+            <div class="info-item"><label>UID</label><span>{{ bot.uid }}</span></div>
+            <div class="info-item"><label>المنطقة</label><span>{{ bot.region }}</span></div>
+            <div class="info-item"><label>تاريخ الإنشاء</label><span>{{ bot.created_at }}</span></div>
+            <div class="info-item"><label>المطور</label><span>{{ bot.admin_uid }}</span></div>
+            <div class="info-item"><label>PID</label><span>{{ bot.pid or '—' }}</span></div>
+            <div class="info-item"><label>الاشتراك</label><span>{{ sub_days }} يوم</span></div>
+            <div class="info-item"><label>آخر تعديل</label><span>{{ bot.last_modified or '—' }}</span></div>
+        </div>
+        <div class="action-buttons">
+            {% if bot.status == 'running' %}
+            <button class="btn btn-stop" onclick="botAction('stop')"><i class="fas fa-stop"></i> إيقاف</button>
+            {% else %}
+            <button class="btn btn-start" onclick="botAction('start')"><i class="fas fa-play"></i> تشغيل</button>
+            {% endif %}
+            <button class="btn btn-restart" onclick="botAction('restart')"><i class="fas fa-redo"></i> إعادة</button>
+            <a href="/bot_logs/{{ bot.id }}" class="btn btn-logs"><i class="fas fa-file-alt"></i> السجلات</a>
+            <button class="btn btn-delete" onclick="deleteBot()"><i class="fas fa-trash"></i> حذف</button>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3><i class="fas fa-edit"></i> تعديل بيانات البوت</h3>
+        <div class="form-grid">
+            <div class="form-group"><label>UID</label><input type="text" id="editUid" value="{{ bot.uid }}"></div>
+            <div class="form-group"><label>Password</label><input type="text" id="editPassword" value="{{ bot.password }}"></div>
+            <div class="form-group"><label>اسم البوت</label><input type="text" id="editBotName" value="{{ bot.name }}"></div>
+            <div class="form-group"><label>الاسم المعروض</label><input type="text" id="editDisplayName" value="{{ bot.display_name }}"></div>
+            <div class="form-group"><label>UID المطور</label><input type="text" id="editAdminUid" value="{{ bot.admin_uid or '9230844760' }}"></div>
+        </div>
+        <button class="btn btn-start" onclick="saveBotEdit()"><i class="fas fa-save"></i> حفظ البيانات</button>
+        <span id="editStatus" style="margin-right:10px;font-size:13px;font-weight:700"></span>
+    </div>
+
+    <div class="card">
+        <h3><i class="fas fa-music"></i> تفعيل الرقصة</h3>
+        <button class="btn-emote" onclick="activateEmote()" id="emoteBtn"><i class="fas fa-music"></i> Activate Emote</button>
+        <span id="emoteStatus" style="margin-right:10px;font-size:13px;font-weight:700;"></span>
+    </div>
+    
+<div class="card">
+    <h3><i class="fas fa-user-edit"></i> تعديل البايو (ME فقط)</h3>
+    <textarea id="bioInput" rows="3" placeholder="اكتب البايو هنا... (100 حرف كحد أقصى)" maxlength="100" style="width:100%;padding:14px;background:var(--bg-input);border:1px solid var(--border-color);border-radius:var(--radius-sm);color:var(--text-primary);font-family:'Fira Code',monospace;font-size:12px;resize:vertical;margin-bottom:12px;"></textarea>
+    <button class="btn btn-start" onclick="updateBio()" id="bioBtn"><i class="fas fa-save"></i> حفظ البايو</button>
+    <span id="bioStatus" style="margin-right:10px;font-size:13px;font-weight:700"></span>
+</div>
+
+    <div class="card">
+        <h3><i class="fas fa-comment-dots"></i> الرسالة الترحيبية</h3>
+        <textarea id="welcomeInput" rows="6" style="width:100%;padding:14px;background:var(--bg-input);border:1px solid var(--border-color);border-radius:var(--radius-sm);color:var(--text-primary);font-family:'Fira Code',monospace;font-size:12px;resize:vertical;">{{ welcome_text or '' }}</textarea>
+        <button class="btn btn-start" onclick="saveWelcomeText()"><i class="fas fa-save"></i> حفظ</button>
+        <span id="welcomeStatus" style="margin-right:10px;font-size:13px;font-weight:700"></span>
+    </div>
+
+    <div class="card">
+        <h3><i class="fas fa-user-shield"></i> رسالة الأدمن</h3>
+        <input type="text" id="adminMessageInput" value="{{ bot.settings.admin_message if bot.settings else 'بوت KEEDA ONLINE' }}" style="width:100%;padding:14px;background:var(--bg-input);border:1px solid var(--border-color);border-radius:var(--radius-sm);color:var(--text-primary);margin-bottom: 12px;">
+        <button class="btn btn-start" onclick="saveAdminMessage()"><i class="fas fa-save"></i> حفظ</button>
+        <span id="adminMsgStatus" style="margin-right:10px;font-size:13px;font-weight:700"></span>
+    </div>
+
+    <div class="card">
+        <h3><i class="fas fa-terminal"></i> تعديل أسماء الأوامر</h3>
+        <div class="form-grid">
+            <div class="form-group"><label>أمر المساعدة</label><input type="text" id="cmd_help" value="{{ bot.settings.cmd_help if bot.settings else 'help' }}"></div>
+            <div class="form-group"><label>أمر فريق 5</label><input type="text" id="cmd_5" value="{{ bot.settings.cmd_5 if bot.settings else '5' }}"></div>
+            <div class="form-group"><label>أمر فريق 6</label><input type="text" id="cmd_6" value="{{ bot.settings.cmd_6 if bot.settings else '6' }}"></div>
+            <div class="form-group"><label>أمر فريق 3</label><input type="text" id="cmd_3" value="{{ bot.settings.cmd_3 if bot.settings else '3' }}"></div>
+            <div class="form-group"><label>أمر السبام</label><input type="text" id="cmd_spm" value="{{ bot.settings.cmd_spm if bot.settings else 'spm' }}"></div>
+            <div class="form-group"><label>أمر إيقاف السبام</label><input type="text" id="cmd_stp" value="{{ bot.settings.cmd_stp if bot.settings else 'stp' }}"></div>
+            <div class="form-group"><label>أمر الرقصة</label><input type="text" id="cmd_em" value="{{ bot.settings.cmd_em if bot.settings else 'em' }}"></div>
+            <div class="form-group"><label>أمر المعلومات</label><input type="text" id="cmd_info" value="{{ bot.settings.cmd_info if bot.settings else 'info' }}"></div>
+            <div class="form-group"><label>أمر فتح الفريق بالايدي</label><input type="text" id="cmd_sq" value="{{ bot.settings.cmd_sq if bot.settings else 'sq' }}"></div>
+            <div class="form-group"><label>أمر رسائل الفريق</label><input type="text" id="cmd_msg_team" value="{{ bot.settings.cmd_msg_team if bot.settings else 'msg' }}"></div>
+        </div>
+        <button class="btn btn-start" onclick="saveCommands()"><i class="fas fa-save"></i> حفظ الأوامر</button>
+        <span id="commandsStatus" style="margin-right:10px;font-size:13px;font-weight:700"></span>
+    </div>
+
+    <div class="card">
+        <h3><i class="fas fa-toggle-on"></i> تفعيل / تعطيل الأوامر</h3>
+        <div class="form-grid" style="grid-template-columns: 1fr 1fr;">
+            {% set cmds = [('cmd_5', 'فريق 5'), ('cmd_6', 'فريق 6'), ('cmd_3', 'فريق 3'), ('cmd_spm', 'سبام'), ('cmd_stp', 'إيقاف السبام'), ('cmd_em', 'الرقصة'), ('cmd_help', 'المساعدة'), ('cmd_info', 'المعلومات'), ('cmd_sq', 'فتح فريق بالايدي'), ('cmd_msg_team', 'رسائل الفريق')] %}
+            {% for key, name in cmds %}
+            <div style="display:flex; justify-content:space-between; align-items:center; padding: 12px 15px; background: var(--bg-input); border-radius: var(--radius-sm); border: 1px solid var(--border-color); margin-bottom: 12px; transition: 0.3s;">
+                <span style="font-weight: 700;">{{ name }}</span>
+                <label class="toggle-switch">
+                    <input type="checkbox" id="toggle_{{ key }}" {% if bot.commands_status and bot.commands_status.get(key, True) %}checked{% endif %} onchange="toggleCommand('{{ key }}', this.checked)">
+                    <span class="slider"></span>
+                </label>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+
+    <div class="card">
+        <h3><i class="fas fa-user-plus"></i> إضافة صديق</h3>
+        <div class="form-grid">
+            <div class="form-group"><label>UID اللاعب</label><input type="text" id="playerUid" placeholder="123456789"></div>
+            <div class="form-group"><label>المدة (d = أيام، h = ساعات)</label><input type="text" id="playerDuration" placeholder="30d" value="30d"></div>
+        </div>
+        <button class="btn btn-start" onclick="addPlayer()"><i class="fas fa-paper-plane"></i> إرسال طلب الصداقة</button>
+        <span id="addPlayerStatus" style="margin-right:10px;font-size:13px;font-weight:700"></span>
+        <div style="margin-top: 25px;">
+            <h4 style="font-size: 14px; margin-bottom: 12px; color: var(--accent-cyan); font-weight: 800; letter-spacing: 1px;">قائمة الأصدقاء:</h4>
+            <div id="playersList">
+                {% if players %}
+                    {% for p in players %}
+                    <div class="player-item" id="player-{{ p.id }}">
+                        <div class="player-info">
+                            <strong style="color:var(--text-primary);">{{ p.name }}</strong>
+                            <span style="color:var(--text-secondary);">UID: {{ p.uid }}</span>
+                            <span style="color:var(--text-muted); font-size:11px;">ينتهي: {{ p.expiry_date[:10] }}</span>
+                        </div>
+                        <button class="btn btn-stop" onclick="removePlayer({{ p.id }})" style="padding: 6px 12px; font-size: 12px;"><i class="fas fa-trash"></i></button>
+                    </div>
+                    {% endfor %}
+                {% else %}
+                    <p style="color: var(--text-secondary); font-size: 13px;">لا يوجد أصدقاء.</p>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h3><i class="fas fa-user-shield"></i> إدارة الأدمنات</h3>
+        <div class="form-group"><label>UID الأدمن</label><input type="text" id="adminUidInput" placeholder="123456789"></div>
+        <div class="action-buttons">
+            <button class="btn btn-start" onclick="manageAdmin('add')"><i class="fas fa-plus"></i> إضافة أدمن</button>
+            <button class="btn btn-stop" onclick="manageAdmin('remove')"><i class="fas fa-minus"></i> حذف أدمن</button>
+        </div>
+        <span id="adminStatus" style="margin-right:10px;font-size:13px;font-weight:700"></span>
+        <div style="margin-top: 20px;" id="adminsList"></div>
+    </div>
+</div>
+
+<script>
+    const stars = document.getElementById('stars');
+    for (let i = 0; i < 80; i++) {
+        const s = document.createElement('span');
+        s.style.left = Math.random() * 100 + '%';
+        s.style.top = Math.random() * 100 + '%';
+        s.style.width = s.style.height = (Math.random() * 2 + 1) + 'px';
+        s.style.animationDelay = Math.random() * 4 + 's';
+        stars.appendChild(s);
+    }
+
+    function botAction(action) {
+        fetch('/bot_action', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ bot_id: {{ bot.id }}, action: action }) })
+        .then(r => r.json()).then(d => { if (d.success) location.reload(); else alert(d.error); });
+    }
+    function deleteBot() {
+        if (confirm('حذف البوت؟')) fetch('/delete_bot/{{ bot.id }}', { method: 'POST' }).then(r => r.json()).then(d => { if (d.success) window.location.href = '/dashboard'; });
+    }
+    function saveBotEdit() {
+        const data = {
+            uid: document.getElementById('editUid').value,
+            password: document.getElementById('editPassword').value,
+            bot_name: document.getElementById('editBotName').value,
+            display_name: document.getElementById('editDisplayName').value,
+            admin_uid: document.getElementById('editAdminUid').value
+        };
+        fetch('/edit_bot/{{ bot.id }}', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify(data) })
+        .then(r => r.json()).then(d => {
+            const status = document.getElementById('editStatus');
+            if (d.success) { status.textContent = '✅ تم الحفظ'; status.style.color = 'var(--accent-green)'; setTimeout(() => location.reload(), 1500); }
+            else { status.textContent = '❌ ' + d.error; status.style.color = 'var(--accent-red)'; }
+        });
+    }
+    async function activateEmote() {
+        if (!confirm('تفعيل الرقصة؟')) return;
+        const btn = document.getElementById('emoteBtn');
+        const status = document.getElementById('emoteStatus');
+        const originalHTML = btn.innerHTML;
+        btn.disabled = true;
+        btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> جاري التفعيل...';
+        try {
+            const res = await fetch('/activate_emote', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ bot_id: {{ bot.id }} }) });
+            const data = await res.json();
+            if (data.success) { status.textContent = '✅ ' + data.message; status.style.color = 'var(--accent-green)'; }
+            else { status.textContent = '❌ ' + (data.error || 'فشل'); status.style.color = 'var(--accent-red)'; }
+        } catch (e) { status.textContent = '❌ ' + e.message; status.style.color = 'var(--accent-red)'; }
+        finally { btn.disabled = false; btn.innerHTML = originalHTML; }
+    }
+    async function saveWelcomeText() {
+        const welcomeText = document.getElementById('welcomeInput').value.trim();
+        const status = document.getElementById('welcomeStatus');
+        if (!welcomeText) { status.textContent = '❌ فارغة'; status.style.color = 'var(--accent-red)'; return; }
+        status.textContent = '⏳...'; status.style.color = 'var(--accent-orange)';
+        try {
+            const res = await fetch('/save_welcome_text', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ bot_id: {{ bot.id }}, welcome_text: welcomeText }) });
+            const data = await res.json();
+            if (data.success) { status.textContent = '✅ ' + data.message; status.style.color = 'var(--accent-green)'; setTimeout(() => location.reload(), 1500); }
+            else { status.textContent = '❌ ' + (data.error || 'فشل'); status.style.color = 'var(--accent-red)'; }
+        } catch (e) { status.textContent = '❌ ' + e.message; status.style.color = 'var(--accent-red)'; }
+    }
+    async function saveAdminMessage() {
+        const adminMessage = document.getElementById('adminMessageInput').value.trim();
+        const status = document.getElementById('adminMsgStatus');
+        if (!adminMessage) { status.textContent = '❌ فارغة'; status.style.color = 'var(--accent-red)'; return; }
+        status.textContent = '⏳...'; status.style.color = 'var(--accent-orange)';
+        try {
+            const res = await fetch('/save_admin_message', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ bot_id: {{ bot.id }}, admin_message: adminMessage }) });
+            const data = await res.json();
+            if (data.success) { status.textContent = '✅ ' + data.message; status.style.color = 'var(--accent-green)'; setTimeout(() => location.reload(), 1500); }
+            else { status.textContent = '❌ ' + (data.error || 'فشل'); status.style.color = 'var(--accent-red)'; }
+        } catch (e) { status.textContent = '❌ ' + e.message; status.style.color = 'var(--accent-red)'; }
+    }
+    async function saveCommands() {
+        const commands = {
+            cmd_help: document.getElementById('cmd_help').value.trim(),
+            cmd_5: document.getElementById('cmd_5').value.trim(),
+            cmd_6: document.getElementById('cmd_6').value.trim(),
+            cmd_3: document.getElementById('cmd_3').value.trim(),
+            cmd_spm: document.getElementById('cmd_spm').value.trim(),
+            cmd_stp: document.getElementById('cmd_stp').value.trim(),
+            cmd_em: document.getElementById('cmd_em').value.trim(),
+            cmd_info: document.getElementById('cmd_info').value.trim(),
+            cmd_sq: document.getElementById('cmd_sq').value.trim(),
+            cmd_msg_team: document.getElementById('cmd_msg_team').value.trim()
+        };
+        const status = document.getElementById('commandsStatus');
+        status.textContent = '⏳...'; status.style.color = 'var(--accent-orange)';
+        try {
+            const res = await fetch('/save_commands', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ bot_id: {{ bot.id }}, commands: commands }) });
+            const data = await res.json();
+            if (data.success) { status.textContent = '✅ ' + data.message; status.style.color = 'var(--accent-green)'; setTimeout(() => location.reload(), 1500); }
+            else { status.textContent = '❌ ' + (data.error || 'فشل'); status.style.color = 'var(--accent-red)'; }
+        } catch (e) { status.textContent = '❌ ' + e.message; status.style.color = 'var(--accent-red)'; }
+    }
+    async function toggleCommand(cmdKey, isEnabled) {
+        try { await fetch('/toggle_command', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ bot_id: {{ bot.id }}, command: cmdKey, status: isEnabled }) }); }
+        catch (e) { alert('خطأ: ' + e.message); }
+    }
+    function addPlayer() {
+        const uid = document.getElementById('playerUid').value.trim();
+        const duration = document.getElementById('playerDuration').value.trim();
+        const status = document.getElementById('addPlayerStatus');
+        if (!uid || !duration) { status.textContent = '❌ أدخل UID والمدة'; status.style.color = 'var(--accent-red)'; return; }
+        status.textContent = '⏳...'; status.style.color = 'var(--accent-orange)';
+        fetch('/add_player', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ bot_id: {{ bot.id }}, player_uid: uid, duration: duration }) })
+        .then(r => r.json()).then(d => {
+            if (d.success) { status.textContent = '✅ ' + d.message; status.style.color = 'var(--accent-green)'; setTimeout(() => location.reload(), 1500); }
+            else { status.textContent = '❌ ' + d.error; status.style.color = 'var(--accent-red)'; }
+        });
+    }
+    function removePlayer(playerId) {
+        if (!confirm('حذف هذا الصديق؟')) return;
+        fetch('/remove_player', { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ player_id: playerId }) })
+        .then(r => r.json()).then(d => { if (d.success) document.getElementById('player-' + playerId).remove(); else alert(d.error); });
+    }
+    function loadAdmins() {
+        fetch('/get_admins/{{ bot.id }}').then(r => r.json()).then(d => {
+            const list = document.getElementById('adminsList');
+            if (d.success && d.admins && d.admins.length > 0) {
+                list.innerHTML = '<h4 style="font-size:14px; color:var(--accent-cyan); margin-bottom:12px; font-weight:800;">الأدمنات:</h4>' + d.admins.map(a => `<div class="player-item"><span style="font-family:'Fira Code', monospace;">👤 ${a}</span></div>`).join('');
+            } else { list.innerHTML = '<p style="color:var(--text-secondary); font-size:13px;">لا يوجد أدمنات.</p>'; }
+        });
+    }
+    function manageAdmin(action) {
+        const adminUid = document.getElementById('adminUidInput').value.trim();
+        const status = document.getElementById('adminStatus');
+        if (!adminUid) { status.textContent = '❌ أدخل UID'; status.style.color = 'var(--accent-red)'; return; }
+        status.textContent = '⏳...'; status.style.color = 'var(--accent-orange)';
+        const endpoint = action === 'add' ? '/add_admin' : '/remove_admin';
+        fetch(endpoint, { method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ bot_id: {{ bot.id }}, admin_uid: adminUid }) })
+        .then(r => r.json()).then(d => {
+            if (d.success) { status.textContent = '✅ ' + d.message; status.style.color = 'var(--accent-green)'; loadAdmins(); }
+            else { status.textContent = '❌ ' + d.error; status.style.color = 'var(--accent-red)'; }
+        });
+    }
+    document.addEventListener('DOMContentLoaded', loadAdmins);
+</script>
+</body>
+</html>
